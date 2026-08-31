@@ -1,0 +1,59 @@
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+# www excluded
+
+RewriteCond %{HTTP_HOST} ^www\.globaladvice\.org [NC]
+RewriteRule ^(.\*)$ https://globaladvice.org/$1 [L,R=301,NE]
+
+# Exclude the 'admin/' and 'api/' directories from being rewritten
+
+RewriteCond %{REQUEST_URI} ^(admin|mail)(/|$) [NC]
+RewriteRule ^ - [L]
+
+# Exclude existing files and directories
+
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
+
+# Handle Front Controller Pattern (redirect to index.html)
+
+RewriteRule ^ index.html [QSA,L]
+</IfModule>
+
+# Gzip Compression
+
+<IfModule mod_deflate.c>
+  # Compress text, HTML, JavaScript, CSS, JSON, and XML
+  AddOutputFilterByType DEFLATE application/javascript application/x-javascript
+  AddOutputFilterByType DEFLATE application/json
+  AddOutputFilterByType DEFLATE application/xml
+  AddOutputFilterByType DEFLATE text/css
+  AddOutputFilterByType DEFLATE text/html
+  AddOutputFilterByType DEFLATE text/plain
+  AddOutputFilterByType DEFLATE text/xml
+  AddOutputFilterByType DEFLATE font/woff
+  AddOutputFilterByType DEFLATE font/woff2
+  AddOutputFilterByType DEFLATE image/svg+xml
+
+# Ensure proxies don’t deliver the wrong content
+
+Header append Vary Accept-Encoding
+</IfModule>
+
+# Serve pre-compressed .gz files if they exist
+
+<IfModule mod_rewrite.c>
+    RewriteCond %{HTTP:Accept-Encoding} gzip
+    RewriteCond %{REQUEST_FILENAME} !\.gz$
+    RewriteCond %{REQUEST_FILENAME}\.gz -s
+    RewriteRule ^(.+)\.(js|css|html)$ $1.$2.gz [QSA,L]
+
+    <FilesMatch "\.gz$">
+        Header set Content-Encoding gzip
+        Header set Cache-Control "public, max-age=31536000"
+        Header append Vary Accept-Encoding
+    </FilesMatch>
+
+</IfModule>
